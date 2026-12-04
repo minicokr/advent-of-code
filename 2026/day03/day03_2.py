@@ -1,41 +1,49 @@
-def getDirections(a, b):
-    return [
-        [0, 0],
-        [a, b],
-        [a + b, b - a],
-        [b, - a]
-    ]
-            
-
 def getTotalMaps(grid):
-    m = len(grid)
-    n = len(grid[0])
+    m, n = len(grid), len(grid[0])
+
+    rows = []
+    for row in grid:
+        mask = 0
+
+        for j, cell in enumerate(row):
+            if cell == '#':
+                mask |= 1 << j
+
+        rows.append(mask)
+        
     maps = 0
 
-    map_len = 1
-    while map_len < min(m, n):
-        for k in range(map_len):
-            directions = getDirections(k, map_len - k)
+    for length in range(1, min(m, n)):
+        for a in range(length):
+            b = length - a
+            # directions: (0, 0), (a, b), (length, b - a), (b, -a)
 
-            for i in range(m - 1):
-                for j in range(n - 1):
-                    edges = 0
-                    for dx, dy in directions:
-                        if 0 <= i + dx < m and 0 <= j + dy < n and grid[i + dx][j + dy] == '#':
-                            edges += 1
-                        else:
-                            break
+            for i in range(0, m - length):
+                candidates = rows[i]
 
-                    if edges == 4:
-                        maps += 1
-                
-        map_len += 1
+                # check (a, b)
+                candidates &= rows[i + a] >> b
+
+                # check (length, b - a)
+                dy = b - a
+                if dy >= 0:
+                    candidates &= rows[i + length] >> dy
+                else:
+                    candidates &= rows[i + length] << (-dy)
+
+                # check (b, -a)
+                candidates &= rows[i + b] << a
+
+                # valid range of grids
+                candidates &= (1 << n) - 1
+
+                maps += candidates.bit_count()
 
     return maps
 
 
 with open('input7.txt', 'r') as file:
-    grid = [line.strip() for line in file.readlines()]
+    grid = [line.strip() for line in file]
 
 answer = getTotalMaps(grid)
 print(answer)
